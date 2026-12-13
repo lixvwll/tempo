@@ -1,0 +1,31 @@
+name: Tempo checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Check JavaScript syntax
+        run: git ls-files -z '*.js' | xargs -0 -n 1 node --check
+      - name: Validate Tempo Fit data
+        run: node scripts/fit-validate.js
+      - name: Run Tempo Fit self-tests
+        run: node scripts/fit-selftest.js
+      - name: Install test dependencies
+        run: npm ci --prefix tests --ignore-scripts
+      - name: Test schedule, reminders and offline cache
+        run: npm test --prefix tests
