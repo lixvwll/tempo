@@ -14,10 +14,10 @@ function renderSchedule(){
 
   html+=`<div class="section-lbl">Расписание дня</div>`;
 
-  if(DATA.vacationMode&&events.length===0){
+  if(DATA.studyMode&&DATA.vacationMode&&events.length===0){
     html+=`<div class="empty-day">🌴 Каникулы — пар нет. Личные дела можно добавлять.</div>`;
   }else if(events.length===0){
-    html+=`<div class="empty-day">Пусто. Добавь дело или загляни в настройки если ещё не добавил пары.</div>`;
+    html+=`<div class="empty-day">Пока нет дел. Добавь первое дело${DATA.studyMode?' или настрой расписание пар':''}.</div>`;
   }else{
     events.forEach(e=>{
       const cls=(e.done?' done':'')+(e.skipped?' skipped':'')+moodCls;
@@ -32,10 +32,10 @@ function renderSchedule(){
             ${meta?`<div class="tc-meta">${escHtml(meta)}</div>`:''}
           </div>
           <div class="tc-actions">
-            <button class="tc-btn done-btn ${e.done?'active-done':''}" onclick="markDone('${e.id}',${e.isLecture})" title="Сделано">✓</button>
-            <button class="tc-btn skip-btn ${e.skipped?'active-skip':''}" onclick="markSkip('${e.id}',${e.isLecture})" title="Пропущено">×</button>
-            ${e.start?`<button class="tc-btn notif-btn ${getReminderMin(SCHED_DAY,e.id)?'active-notif':''}" onclick="openReminderPicker('${SCHED_DAY}','${e.id}','${escHtml(e.name)}')" title="Напомнить">${getReminderMin(SCHED_DAY,e.id)?getReminderMin(SCHED_DAY,e.id)+'м':'🔔'}</button>`:''}
-            ${!e.isLecture?`<button class="tc-btn" onclick="editTask('${e.id}')" title="Изменить">✎</button>`:''}
+            <button class="tc-btn done-btn ${e.done?'active-done':''}" onclick="markDone('${e.id}',${e.isLecture})" title="Сделано" aria-label="Сделано" aria-pressed="${e.done}">✓</button>
+            <button class="tc-btn skip-btn ${e.skipped?'active-skip':''}" onclick="markSkip('${e.id}',${e.isLecture})" title="Пропущено" aria-label="Пропущено" aria-pressed="${e.skipped}">×</button>
+            ${e.start?`<button class="tc-btn notif-btn ${getReminderMin(SCHED_DAY,e.id)?'active-notif':''}" data-event-id="${escHtml(e.id)}" onclick="openReminderPicker('${SCHED_DAY}',this.dataset.eventId)" title="Напомнить" aria-label="Напомнить">${getReminderMin(SCHED_DAY,e.id)?getReminderMin(SCHED_DAY,e.id)+'м':'🔔'}</button>`:''}
+            ${!e.isLecture?`<button class="tc-btn" onclick="editTask('${e.id}')" title="Изменить" aria-label="Изменить">✎</button>`:''}
           </div>
         </div>
       `;
@@ -54,6 +54,7 @@ function renderSchedule(){
 function schedSetDay(k){SCHED_DAY=k;renderSchedule();}
 
 function markDone(id,isLecture){
+  if(isLecture&&!DATA.studyMode)return;
   const day=SCHED_DAY;
   if(!DATA.tasks[day])DATA.tasks[day]={};
   const t=DATA.tasks[day][id]||{};
@@ -77,6 +78,7 @@ function markDone(id,isLecture){
 }
 
 function markSkip(id,isLecture){
+  if(isLecture&&!DATA.studyMode)return;
   const day=SCHED_DAY;
   if(!DATA.tasks[day])DATA.tasks[day]={};
   const t=DATA.tasks[day][id]||{};
@@ -124,18 +126,18 @@ function openTaskEditor(taskId){
     </div>
     <div class="panel-scroll">
       <div class="field-grp">
-        <label class="field-lbl">Название</label>
+        <label class="field-lbl" for="tf-name">Название</label>
         <input class="field-inp" id="tf-name" placeholder="Что нужно сделать" value="${escHtml(task?task.name:'')}" maxlength="80"/>
       </div>
       <div class="field-grp">
-        <label class="field-lbl">Тип</label>
-        <div class="type-grid" id="type-grid">${typeBtns}</div>
+        <div class="field-lbl" id="tf-type-label">Тип</div>
+        <div class="type-grid" id="type-grid" role="group" aria-labelledby="tf-type-label">${typeBtns}</div>
       </div>
       <div class="field-grp">
-        <label class="field-lbl">Время</label>
+        <div class="field-lbl">Время</div>
         <div class="time-row">
-          <input class="field-inp" id="tf-start" type="time" value="${task?task.start||'':''}"/>
-          <input class="field-inp" id="tf-end" type="time" value="${task?task.end||'':''}"/>
+          <input class="field-inp" id="tf-start" type="time" aria-label="Время начала" value="${task?task.start||'':''}"/>
+          <input class="field-inp" id="tf-end" type="time" aria-label="Время окончания" value="${task?task.end||'':''}"/>
         </div>
         <div class="dur-row" id="dur-row">
           <button class="dur-btn" onclick="setDur(15)">15 мин</button>
@@ -146,7 +148,7 @@ function openTaskEditor(taskId){
         </div>
       </div>
       <div class="field-grp">
-        <label class="field-lbl">Описание (необязательно)</label>
+        <label class="field-lbl" for="tf-desc">Описание (необязательно)</label>
         <textarea class="field-inp" id="tf-desc" placeholder="Подробности, заметки">${escHtml(task?task.desc||'':'')}</textarea>
       </div>
     </div>
@@ -206,11 +208,16 @@ function getReminderMin(dayKey,eventId){
   return (DATA.reminders&&DATA.reminders[dayKey+'_'+eventId])||0;
 }
 
-function openReminderPicker(dayKey,eventId,eventName){
-  if(Notification&&Notification.permission!=='granted'){
-    showToast('Сначала включи уведомления в настройках','bad');
+function openReminderPicker(dayKey,eventId){
+  const permission=notificationPermission();
+  if(permission!=='granted'){
+    const message=permission==='unsupported'?'Уведомления не поддерживаются':
+      permission==='denied'?'Разреши уведомления в настройках сайта':'Сначала включи уведомления в настройках';
+    showToast(message,'bad');
     return;
   }
+  const event=getDayEvents(dayKey).find(e=>e.id===eventId);
+  if(!event)return;
   const current=getReminderMin(dayKey,eventId);
   const ol=document.getElementById('overlay');
   const panel=document.getElementById('panel');
@@ -220,7 +227,7 @@ function openReminderPicker(dayKey,eventId,eventName){
       <button class="close-btn" onclick="closeOverlay()">×</button>
     </div>
     <div class="panel-scroll" style="padding:16px;">
-      <div style="font-size:13px;color:var(--text2);margin-bottom:18px;">${escHtml(eventName)}</div>
+      <div class="reminder-title">${escHtml(event.name)}</div>
       <div class="reminder-options">
         ${[5,10,15].map(m=>`
           <button class="reminder-opt${current===m?' active':''}" onclick="setReminder('${dayKey}','${eventId}',${m})">

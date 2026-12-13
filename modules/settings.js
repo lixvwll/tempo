@@ -5,6 +5,13 @@ const DAY_NAMES=['Понедельник','Вторник','Среда','Чет�
 function renderSettings(){
   const root=document.getElementById('ms-settings');
   const curTheme=document.documentElement.getAttribute('data-theme');
+  const permission=notificationPermission();
+  const notifText={
+    granted:'Включены — настрой время в карточке каждого дела',
+    denied:'Заблокированы в браузере. Разреши уведомления в настройках сайта.',
+    default:'Включи и выбери, за сколько минут напомнить о каждом деле',
+    unsupported:'Уведомления не поддерживаются в этом браузере',
+  };
 
   let html=`
     <div class="section-lbl" style="display:flex;align-items:center;justify-content:space-between;">
@@ -62,6 +69,18 @@ function renderSettings(){
     <div class="set-card">
       <div class="set-row">
         <div>
+          <div class="set-label">Режим учёбы</div>
+          <div class="set-desc">${DATA.studyMode?'Пары, посещаемость и баллы включены. При отключении расписание и история сохранятся.':'Включи, чтобы добавить расписание пар и получать баллы за посещение.'}</div>
+        </div>
+        <button class="study-switch" role="switch" aria-label="Режим учёбы" aria-checked="${DATA.studyMode}" onclick="setStudyMode(!DATA.studyMode);renderSettings();document.querySelector('.study-switch').focus()"></button>
+      </div>
+    </div>
+  `;
+  if(DATA.studyMode){
+    html+=`
+    <div class="set-card">
+      <div class="set-row">
+        <div>
           <div class="set-label">${DATA.vacationMode?'🌴 ':''} Каникулы</div>
           <div class="set-desc">${DATA.vacationMode?'Пары скрыты. Расписание сохранено.':getVacationSeason()?'Скроет все пары из расписания':'Доступно в июне–августе и в конце декабря–январе'}</div>
         </div>
@@ -102,18 +121,20 @@ function renderSettings(){
   }
 
   if(Object.keys(DATA.lectures).every(d=>(DATA.lectures[d]||[]).length===0)){
-    html+=`<div class="empty-day">Расписание пары не добавлены. Нажми «+ Добавить» сверху чтобы создать первую.</div>`;
+    html+=`<div class="empty-day">Пока нет пар. Нажми «+ Добавить», чтобы создать первую.</div>`;
   }
 
+  }
   html+=`
     <div class="section-lbl" style="margin-top:24px;">Уведомления</div>
     <div class="set-card">
       <div class="set-row">
         <div>
           <div class="set-label">Напоминания о делах</div>
-          <div class="set-desc">${Notification&&Notification.permission==='granted'?'Включены — настрой время в карточке каждого дела':Notification&&Notification.permission==='denied'?'Заблокированы в браузере':'Включи — и сам выбирай за сколько минут напомнить о каждом деле'}</div>
+          <div class="set-desc">${notifText[permission]}</div>
         </div>
-        ${Notification&&Notification.permission==='granted'?'<span style="color:var(--good);font-size:11px;">✓</span>':`<button class="icon-btn" onclick="requestNotifPermission()">Включить</button>`}
+        ${permission==='granted'?'<span style="color:var(--good);font-size:11px;">✓</span>':''}
+        ${permission==='default'?'<button class="icon-btn" onclick="requestNotifPermission()">Включить</button>':''}
       </div>
     </div>
 
@@ -145,8 +166,8 @@ function renderSettings(){
     <div class="section-lbl" style="margin-top:24px;">Система баллов</div>
     <div class="set-card">
       <div class="set-row"><div class="set-label">Вход в день</div><div style="color:var(--good);font-weight:500;">+${POINTS.login}</div></div>
-      <div class="set-row"><div class="set-label">Посещение пары</div><div style="color:var(--good);font-weight:500;">+${POINTS.lectureAttended}</div></div>
-      <div class="set-row"><div class="set-label">Прогул пары</div><div style="color:var(--bad);font-weight:500;">${POINTS.lectureSkipped}</div></div>
+      ${DATA.studyMode?`<div class="set-row"><div class="set-label">Посещение пары</div><div style="color:var(--good);font-weight:500;">+${POINTS.lectureAttended}</div></div>
+      <div class="set-row"><div class="set-label">Прогул пары</div><div style="color:var(--bad);font-weight:500;">${POINTS.lectureSkipped}</div></div>`:''}
       <div class="set-row"><div class="set-label">Выполнено дело</div><div style="color:var(--good);font-weight:500;">+${POINTS.taskDone}</div></div>
       <div class="set-row"><div class="set-label">Пропущено дело</div><div style="color:var(--bad);font-weight:500;">${POINTS.taskSkipped}</div></div>
       <div class="set-row"><div class="set-label">Привычка</div><div style="color:var(--good);font-weight:500;">+${POINTS.habitDone}</div></div>
@@ -311,14 +332,15 @@ document.getElementById('import-file').addEventListener('change',function(e){
 // === ACHIEVEMENTS PANEL ===
 function openAchievements(){
   const groups={};
-  ACHIEVEMENTS.forEach(a=>{
+  const itemsForMode=visibleAchievements();
+  itemsForMode.forEach(a=>{
     const g=a.group||'other';
     if(!groups[g])groups[g]=[];
     groups[g].push(a);
   });
 
-  const total=ACHIEVEMENTS.length;
-  const unlocked=Object.keys(DATA.achievements||{}).length;
+  const total=itemsForMode.length;
+  const unlocked=itemsForMode.filter(a=>DATA.achievements[a.id]).length;
 
   let html=`
     <div class="panel-head">
@@ -399,5 +421,5 @@ function openAbout(){
   document.getElementById('overlay').classList.add('open');
 }
 
-function setDayGoal(v){DATA.dayGoal=v;saveData();renderSettings();showToast('Цель дня: '+v+' баллов');}
+function setDayGoal(v){DATA.customDayGoal=true;DATA.dayGoal=v;saveData();renderSettings();showToast('Цель дня: '+v+' баллов');}
 function toggleSound(){DATA.sound=DATA.sound===false;saveData();renderSettings();if(DATA.sound&&typeof JYS!=='undefined')JYS.pop(4);}

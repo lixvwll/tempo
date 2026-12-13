@@ -34,13 +34,13 @@ function st2Period(p){
 const st2Sum=(keys,f)=>keys.reduce((a,k)=>a+(f(k)||0),0);
 const st2Active=k=>!!(DATA.pointsLog||{})[k];
 const st2Hab=(k,id)=>!!((DATA.habitLogs||{})[k]||{})[id];
-function st2Tasks(k){let t=0,l=0;Object.entries((DATA.tasks||{})[k]||{}).forEach(([id,x])=>{if(!x||!x.done)return;if(id.startsWith('lec_'))l++;else t++;});return{t,l};}
+function st2Tasks(k){let t=0,l=0;Object.entries((DATA.tasks||{})[k]||{}).forEach(([id,x])=>{if(!x||!x.done)return;if(id.startsWith('lec_')){if(DATA.studyMode)l++;}else t++;});return{t,l};}
 const st2Mood=k=>(DATA.moods||{})[k]||0;
 const st2Water=k=>waterTotalForDay(DATA,k);
 function st2Src(keys){
   const m=ST2_GROUPS.map(()=>0);
   keys.forEach(k=>(((DATA.pointsLog||{})[k]||{}).events||[]).forEach(e=>{const g=ST2_GROUPS.findIndex(x=>x[1](e.reason||''));m[g]+=e.n||0;}));
-  return ST2_GROUPS.map((g,i)=>[g[0],m[i]]).filter(x=>x[1]>0);
+  return ST2_GROUPS.map((g,i)=>[!DATA.studyMode&&g[0]==='Дела и пары'?'Дела':g[0],m[i]]).filter(x=>x[1]>0);
 }
 function st2Record(P){
   const all=Object.keys(DATA.pointsLog||{});

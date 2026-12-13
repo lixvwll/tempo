@@ -80,7 +80,9 @@ function emptyData(name){
     spent:0,          // потрачено в магазине дизайнов; баланс = points − spent
     skin:'tochka',    // включённый дизайн
     skins:['tochka'], // купленные дизайны
-    dayGoal:40,       // цель дня в баллах
+    studyMode:false,
+    dayGoal:30,
+    customDayGoal:false,
     sound:true,       // звуки и вибрация наград
     level:1,          // последний отпразднованный уровень
     goalDays:{},      // дни, когда цель дня взята
@@ -176,6 +178,10 @@ const ACHIEVEMENTS=[
   // === КАНИКУЛЫ ===
   {id:'a_vacation',icon:'🌴',title:'Каникулы!',desc:'Включил режим каникул',group:'starter',check:d=>!!d.vacationMode},
 ];
+
+function visibleAchievements(){
+  return DATA.studyMode?ACHIEVEMENTS:ACHIEVEMENTS.filter(a=>a.group!=='study'&&a.id!=='a_first_lecture'&&a.id!=='a_vacation');
+}
 
 const ACH_GROUPS={starter:'Начало',streak:'Серии',study:'Учёба',habit:'Привычки',journal:'Дневник',points:'Баллы',challenge:'Челленджи',water:'💧 Вода',weight:'⚖ Вес',fit:'🏋 Fit'};
 
@@ -277,7 +283,7 @@ function cleanLectureWeeks(d){
 
 function checkAchievements(){
   const unlocked=[];
-  ACHIEVEMENTS.forEach(a=>{
+  visibleAchievements().forEach(a=>{
     const conditionMet=a.check(DATA);
     const alreadyHas=!!DATA.achievements[a.id];
     if(conditionMet&&!alreadyHas){
@@ -309,7 +315,17 @@ function showAchievementToast(a){
 function saveData(){if(!DATA)return;localStorage.setItem(STORAGE_KEY,JSON.stringify(DATA));}
 function loadData(){try{const r=localStorage.getItem(STORAGE_KEY);if(!r)return null;const d=JSON.parse(r);return migrateData(d);}catch(e){return null;}}
 
+function setStudyMode(enabled){
+  DATA.studyMode=enabled;
+  if(!DATA.customDayGoal)DATA.dayGoal=enabled?40:30;
+  saveData();
+}
+
 function migrateData(d){
+  // Старые профили сохраняют привычный интерфейс и выбранную цель.
+  if(typeof d.studyMode!=='boolean')d.studyMode=true;
+  if(typeof d.customDayGoal!=='boolean')d.customDayGoal=true;
+  if(!d.lectures)d.lectures={};
   if(!d.achievements)d.achievements={};
   if(!d.challenges)d.challenges=[];
   if(!d.journalStruct)d.journalStruct={};
@@ -366,6 +382,7 @@ function getVacationSeason(){
 }
 
 function toggleVacation(){
+  if(!DATA.studyMode)return;
   if(DATA.vacationMode){
     DATA.vacationMode=false;
     saveData();
@@ -578,7 +595,7 @@ function getDayEvents(dayKey){
   const dow=dayOfWeek(d);
   const events=[];
   
-  const dayLectures=DATA.vacationMode?[]:(DATA.lectures[dow]||[]);
+  const dayLectures=!DATA.studyMode||DATA.vacationMode?[]:(DATA.lectures[dow]||[]);
   dayLectures.forEach(lec=>{
     const status=(DATA.tasks[dayKey]||{})['lec_'+lec.id]||{};
     events.push({
