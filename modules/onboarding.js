@@ -86,13 +86,16 @@ function showWeeklySummary(){
 
 // === NOTIFICATIONS ===
 let NOTIF_TIMER=null;
+function notificationPermission(){
+  return window.Notification?.permission||'unsupported';
+}
+
 function setupNotifications(){
-  if(!('Notification'in window))return;
-  if(Notification.permission==='granted'){startNotificationLoop();}
+  if(notificationPermission()==='granted')startNotificationLoop();
 }
 
 function requestNotifPermission(){
-  if(!('Notification'in window)){showToast('Уведомления не поддерживаются','bad');return;}
+  if(notificationPermission()==='unsupported'){showToast('Уведомления не поддерживаются','bad');return;}
   Notification.requestPermission().then(p=>{
     DATA.notifPerm=p;
     saveData();
@@ -108,7 +111,7 @@ function startNotificationLoop(){
   if(NOTIF_TIMER)clearInterval(NOTIF_TIMER);
   const sentKey='tempo_notif_sent';
   NOTIF_TIMER=setInterval(()=>{
-    if(Notification.permission!=='granted')return;
+    if(!DATA||notificationPermission()!=='granted')return;
     const now=new Date();
     const todayK=todayKey();
     const events=getDayEvents(todayK);

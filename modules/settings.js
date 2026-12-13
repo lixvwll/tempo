@@ -5,6 +5,13 @@ const DAY_NAMES=['Понедельник','Вторник','Среда','Чет�
 function renderSettings(){
   const root=document.getElementById('ms-settings');
   const curTheme=document.documentElement.getAttribute('data-theme');
+  const permission=notificationPermission();
+  const notifText={
+    granted:'Включены — настрой время в карточке каждого дела',
+    denied:'Заблокированы в браузере. Разреши уведомления в настройках сайта.',
+    default:'Включи и выбери, за сколько минут напомнить о каждом деле',
+    unsupported:'Уведомления не поддерживаются в этом браузере',
+  };
 
   let html=`
     <div class="section-lbl" style="display:flex;align-items:center;justify-content:space-between;">
@@ -111,9 +118,10 @@ function renderSettings(){
       <div class="set-row">
         <div>
           <div class="set-label">Напоминания о делах</div>
-          <div class="set-desc">${Notification&&Notification.permission==='granted'?'Включены — настрой время в карточке каждого дела':Notification&&Notification.permission==='denied'?'Заблокированы в браузере':'Включи — и сам выбирай за сколько минут напомнить о каждом деле'}</div>
+          <div class="set-desc">${notifText[permission]}</div>
         </div>
-        ${Notification&&Notification.permission==='granted'?'<span style="color:var(--good);font-size:11px;">✓</span>':`<button class="icon-btn" onclick="requestNotifPermission()">Включить</button>`}
+        ${permission==='granted'?'<span style="color:var(--good);font-size:11px;">✓</span>':''}
+        ${permission==='default'?'<button class="icon-btn" onclick="requestNotifPermission()">Включить</button>':''}
       </div>
     </div>
 

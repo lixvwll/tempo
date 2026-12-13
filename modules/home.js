@@ -78,9 +78,9 @@ function renderHome(){
     html+=`<div class="jy-sec jy-rv" style="--i:4"><b>Дела на сегодня</b><small>${ed} из ${rest.length}</small></div>
       <div class="jy-ts jy-rv" style="--i:4.5">${list.map(e=>`<button class="jy-tk${e.done?' y':''}${HOME_JUST==='e'+e.id?' just':''}" onclick="homeDone('${e.id}',${e.isLecture})">
         <span class="ck">${HOME_CHECK}</span><span class="tx"><b>${escHtml(e.name)}</b><span>${e.start||'без времени'}${e.isLecture?' · пара':''}</span></span><span class="p">+${e.isLecture?POINTS.lectureAttended:POINTS.taskDone}</span></button>`).join('')}
-        ${rest.length>6?`<button class="jy-more" onclick="navTo('schedule')">Ещё ${rest.length-6} — открыть день ›</button>`:''}</div>`;
+        ${rest.length>6?`<button class="jy-more" onclick="homeSchedule()">Ещё ${rest.length-6} — открыть день ›</button>`:''}</div>`;
   }else{
-    html+=`<button class="jy-empty jy-rv" style="--i:4" onclick="navTo('schedule');setTimeout(openTaskEditor,250)">＋ Добавь первое дело на сегодня</button>`;
+    html+=`<button class="jy-empty jy-rv" style="--i:4" onclick="homeSchedule();openTaskEditor()">＋ Добавь первое дело на сегодня</button>`;
   }
 
   // Вода и тренировки
@@ -122,6 +122,10 @@ function renderHomeExport(){
 }
 
 // --- действия с главной (всегда про сегодня) ---
+function homeSchedule(){
+  SCHED_DAY=todayKey();
+  navTo('schedule');
+}
 function homeHabit(id){
   HABITS_DAY=todayKey();HOME_JUST='h'+id;
   toggleHabit(id);
