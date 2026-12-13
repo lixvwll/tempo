@@ -59,10 +59,10 @@ function showWeeklySummary(){
           </div>
         </div>
 
-        <div class="summary-block">
+        ${DATA.studyMode?`<div class="summary-block">
           <div class="summary-row"><span class="summary-lbl">Пары посещены</span><span class="summary-val">${lecAtt}</span></div>
           <div class="summary-row" style="margin-top:6px;"><span class="summary-lbl">Прогулов</span><span class="summary-val" style="color:${lecSkip>0?'var(--bad)':'var(--text)'};">${lecSkip}</span></div>
-        </div>
+        </div>`:''}
 
         <div class="summary-block">
           <div class="summary-row"><span class="summary-lbl">Дел сделано</span><span class="summary-val">${tasksDone}</span></div>
@@ -158,15 +158,16 @@ function startOnboarding(){
 
 function renderOnbStep(){
   const box=document.getElementById('onb-box');
-  const dots=Array.from({length:ONB_STEPS},(_,i)=>`<div class="onb-dot${i===onbStep?' active':''}"></div>`).join('');
+  const steps=DATA.studyMode?[0,1,2,3]:[0,1,3];
+  const dots=steps.map(i=>`<div class="onb-dot${i===onbStep?' active':''}"></div>`).join('');
 
   if(onbStep===0){
     box.innerHTML=`
-      <div class="onb-step-dots">${dots}</div>
-      <div class="onb-icon">👋</div>
-      <div class="onb-title">Привет, ${escHtml(DATA.name)}!</div>
-      <div class="onb-sub">Tempo — это планер, дневник и трекер привычек в одном. Давай быстро настроим всё под тебя — займёт меньше минуты.</div>
-      <button class="wb-primary onb-action" onclick="onbNext()">Начать настройку</button>
+      <div class="onb-icon">${ico('day')}</div>
+      <div class="onb-title">Ты учишься?</div>
+      <div class="onb-sub">В режиме учёбы можно добавить расписание пар и получать баллы за посещение. Режим можно изменить в настройках в любой момент.</div>
+      <button class="wb-primary onb-action" onclick="setStudyMode(true);onbNext()">Да, я учусь</button>
+      <button class="wb-secondary onb-action" onclick="setStudyMode(false);onbNext()">Нет, только личные дела</button>
       <button class="onb-skip" onclick="onbFinish()">Пропустить</button>
     `;
   }else if(onbStep===1){
@@ -239,11 +240,11 @@ function renderOnbStep(){
       <div class="onb-step-dots">${dots}</div>
       <div class="onb-icon">${ico('now')}</div>
       <div class="onb-title">Как работают баллы</div>
-      <div class="onb-sub">За каждое действие начисляются или списываются баллы. Они показывают насколько хорошо проходит твой день.</div>
+      <div class="onb-sub">Твоя цель на день — ${DATA.dayGoal} баллов. Её можно изменить в настройках.</div>
       <div class="onb-pts-row">
         <div class="onb-pts-card"><div class="onb-pts-val pos">+5</div><div class="onb-pts-lbl">За вход в день</div></div>
-        <div class="onb-pts-card"><div class="onb-pts-val pos">+10</div><div class="onb-pts-lbl">Посетил пару</div></div>
-        <div class="onb-pts-card"><div class="onb-pts-val neg">−20</div><div class="onb-pts-lbl">Прогул пары</div></div>
+        ${DATA.studyMode?`<div class="onb-pts-card"><div class="onb-pts-val pos">+10</div><div class="onb-pts-lbl">Посетил пару</div></div>
+        <div class="onb-pts-card"><div class="onb-pts-val neg">−20</div><div class="onb-pts-lbl">Прогул пары</div></div>`:''}
         <div class="onb-pts-card"><div class="onb-pts-val pos">+5</div><div class="onb-pts-lbl">Привычка</div></div>
         <div class="onb-pts-card"><div class="onb-pts-val pos">+3</div><div class="onb-pts-lbl">Сделал дело</div></div>
         <div class="onb-pts-card"><div class="onb-pts-val neg">−2</div><div class="onb-pts-lbl">Пропустил дело</div></div>
@@ -271,7 +272,7 @@ function onbNext(){
     if(DATA.habits.length===0)DATA.habits=DEFAULT_HABITS.map(h=>({...h}));
     saveData();
   }
-  onbStep++;
+  onbStep=onbStep===1&&!DATA.studyMode?3:onbStep+1;
   if(onbStep>=ONB_STEPS){onbFinish();return;}
   renderOnbStep();
 }

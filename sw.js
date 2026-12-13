@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tempo-v2.17';
+const CACHE_NAME = 'tempo-v2.18';
 const ASSETS = [
   '/tempo/',
   '/tempo/index.html',

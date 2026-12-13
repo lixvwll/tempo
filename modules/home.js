@@ -48,7 +48,7 @@ function renderHome(){
     ${goalHit&&!dayDone?`<button class="jy-finish jy-rv" style="--i:1.5" onclick="jyDayModal()">✨ Завершить день</button>`:''}`;
 
   // Сейчас / Дальше
-  if(DATA.vacationMode){
+  if(DATA.studyMode&&DATA.vacationMode){
     html+=`<div class="vacation-banner jy-rv" style="--i:2"><div class="vb-icon">🌴</div><div class="vb-text">Каникулы — отдыхай! Пары скрыты, но сохранены.</div></div>`;
   }else if(currentEvent||nextEvent){
     const e=currentEvent||nextEvent,isCur=!!currentEvent;

@@ -14,10 +14,10 @@ function renderSchedule(){
 
   html+=`<div class="section-lbl">Расписание дня</div>`;
 
-  if(DATA.vacationMode&&events.length===0){
+  if(DATA.studyMode&&DATA.vacationMode&&events.length===0){
     html+=`<div class="empty-day">🌴 Каникулы — пар нет. Личные дела можно добавлять.</div>`;
   }else if(events.length===0){
-    html+=`<div class="empty-day">Пусто. Добавь дело или загляни в настройки если ещё не добавил пары.</div>`;
+    html+=`<div class="empty-day">Пока нет дел. Добавь первое дело${DATA.studyMode?' или настрой расписание пар':''}.</div>`;
   }else{
     events.forEach(e=>{
       const cls=(e.done?' done':'')+(e.skipped?' skipped':'')+moodCls;
@@ -54,6 +54,7 @@ function renderSchedule(){
 function schedSetDay(k){SCHED_DAY=k;renderSchedule();}
 
 function markDone(id,isLecture){
+  if(isLecture&&!DATA.studyMode)return;
   const day=SCHED_DAY;
   if(!DATA.tasks[day])DATA.tasks[day]={};
   const t=DATA.tasks[day][id]||{};
@@ -77,6 +78,7 @@ function markDone(id,isLecture){
 }
 
 function markSkip(id,isLecture){
+  if(isLecture&&!DATA.studyMode)return;
   const day=SCHED_DAY;
   if(!DATA.tasks[day])DATA.tasks[day]={};
   const t=DATA.tasks[day][id]||{};

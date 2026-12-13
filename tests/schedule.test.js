@@ -8,7 +8,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
 
-function openApp(t) {
+function openApp(t, skip = true) {
   const errors = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error.cause || error));
@@ -31,11 +31,68 @@ function openApp(t) {
   }
   $('#welcome-name').value = 'Тест';
   $('#screen-welcome .wb-primary').click();
-  $('.onb-skip').click();
+  if (skip) $('.onb-skip').click();
   const today = window.todayKey();
   const data = () => JSON.parse(window.localStorage.getItem('tempo_data_v1'));
   return { window, $, today, data };
 }
+
+test('Обычный режим пропускает пары и показывает четыре карточки', t => {
+  const { $, window, data } = openApp(t, false);
+  assert.match($('#onb-box').textContent, /Ты учишься/);
+  $('#onb-box .wb-secondary').click();
+  $('.onb-skip').click();
+  assert.equal(window.document.querySelectorAll('.onb-pts-card').length, 4);
+  assert.doesNotMatch($('#onb-box').textContent, /пар[ыу]/);
+  $('.onb-action').click();
+  assert.equal(data().dayGoal, 30);
+  window.navTo('settings');
+  assert.doesNotMatch($('#ms-settings').textContent, /Каникулы|Расписание пар|Прогул пары/);
+  $('.study-switch').click();
+  assert.match($('#ms-settings').textContent, /Расписание пар/);
+  assert.equal(data().dayGoal, 40);
+});
+
+test('Режим учёбы сохраняет пары, отметки, баланс и ручную цель при переключении', t => {
+  const { $, window, data, today } = openApp(t, false);
+  $('.onb-action').click();
+  $('.onb-skip').click();
+  window.onbSelectDow(window.dayOfWeek());
+  $('#onb-lec-name').value = 'Веб-разработка';
+  window.onbAddLecture();
+  $('.onb-action').click();
+  assert.equal(window.document.querySelectorAll('.onb-pts-card').length, 6);
+  $('.onb-action').click();
+  assert.equal(data().dayGoal, 40);
+  window.navTo('schedule');
+  const id = window.getDayEvents(today)[0].id;
+  $('.done-btn').click();
+  const balance = data().points;
+  window.navTo('settings');
+  window.setDayGoal(50);
+  $('.study-switch').click();
+  assert.equal(window.getDayEvents(today).length, 0);
+  assert.equal(window.st2Tasks(today).l, 0);
+  window.markSkip(id, true);
+  assert.equal(data().points, balance);
+  assert.equal(window.loadData().studyMode, false);
+  $('.study-switch').click();
+  assert.equal(window.getDayEvents(today)[0].done, true);
+  assert.equal(window.st2Tasks(today).l, 1);
+  assert.equal(data().dayGoal, 50);
+});
+
+test('Старое сохранение сохраняет режим учёбы и цель', t => {
+  const { window, data } = openApp(t);
+  const old = data();
+  delete old.studyMode;
+  delete old.customDayGoal;
+  old.dayGoal = 70;
+  const migrated = window.migrateData(old);
+  assert.equal(migrated.studyMode, true);
+  assert.equal(migrated.customDayGoal, true);
+  assert.equal(migrated.dayGoal, 70);
+});
 
 function addTask($, name, start = '') {
   $('.atb-btn').click();
