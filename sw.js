@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tempo-v2.16';
+const CACHE_NAME = 'tempo-v2.17';
 const ASSETS = [
   '/tempo/',
   '/tempo/index.html',
@@ -52,7 +52,8 @@ self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+        keys.filter(k => k !== CACHE_NAME && (/^tempo-v\d+(?:\.\d+)*$/.test(k) || k.startsWith('tempo-ai-')))
+          .map(k => caches.delete(k))
       )
     )
   );
